@@ -345,6 +345,15 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                     st.mode = Mode::Details { manifest, sections, scroll: 0, hscroll: 0, back: Box::new(back) };
                 }
             }
+            // The Events browser, narrowed to the selected object (its name also catches its pods' events).
+            KeyCode::Char('V') => {
+                if let Some(target) = selected_manifest(st, cx.d, catalog, client).as_ref().and_then(Target::from_manifest) {
+                    let filter = k8s::EventFilter::All;
+                    st.mode = Mode::Events { filter, search: target.name, editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
+                } else {
+                    ui::refuse("Nothing selected");
+                }
+            }
             // The objects around it are fetched first, then R comes back here to draw them.
             KeyCode::Char('R') => {
                 if let Some(manifest) = selected_manifest(st, cx.d, catalog, client) {

@@ -61,6 +61,7 @@ pub(crate) fn hints_for(mode: &Mode, current_kind: ResourceKind) -> Vec<(&'stati
                 hints.push(("y", "yaml"));
                 hints.push(("i", "info"));
                 hints.push(("R", "related"));
+                hints.push(("V", "events"));
                 hints.push(("Y", "copy name"));
                 hints.push(("O", "owner"));
                 hints.extend(action_hints(current_kind));

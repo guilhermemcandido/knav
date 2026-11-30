@@ -103,6 +103,7 @@ Press `?` anywhere for the keys on that screen. The essentials:
 | `/` | search the list |
 | `Enter` | drill in, from a Deployment down to a container's logs |
 | `i` / `R` | info panel / related objects |
+| `V` | the events of the selected object (and of its pods) |
 | `y` / `e` / `D` | YAML / edit / delete |
 | `l` / `L` | a pod's logs / a whole workload's |
 | `0`-`9` | switch to a reserved namespace |

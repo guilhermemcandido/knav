@@ -95,6 +95,7 @@ bindings! {
     ("owner", "Jump to the owner", &[List], &["O"]),
     ("details", "Info about the object", &[List], &["i"]),
     ("related", "Related objects", &[List], &["R"]),
+    ("object_events", "Events of the object", &[List], &["V"]),
     ("mark", "Mark the row", &[List], &["space"]),
     ("open_browser", "Open in the browser", &[List], &["o"]),
     ("namespaces", "Namespaces", &[List, Overview], &["n"]),
