@@ -8,12 +8,12 @@ built in Rust. Think k9s with an IDE's explorer.
 - **Sidebar** of every kind, custom resources included, with live counts.
 - **Info panel** (`i`) explains the selected object: status, containers, events.
 - **Relations diagram** (`R`) shows what an object depends on and what depends on it.
-- **Extensions** (`E`) add views and dashboards for Flux, Argo CD, cert-manager and more. Read-only.
+- **Extensions** (`X`) add views and dashboards for Flux, Argo CD, cert-manager and more. Read-only.
 - **Problems** (`!`) lists everything that needs a look across the cluster, with the reason.
 - **CPU and memory** per pod, against its limits.
 - **Rollout history** (`v`) compares the revisions of a Deployment, StatefulSet or DaemonSet and rolls back.
 - **Your own commands** on any key: `kubectl describe`, `stern`, anything with the selected object filled in.
-- **Debug containers** (`X`) for pods without a shell, and logs saved to a file with `w`.
+- **Debug containers** (`B`) for pods without a shell, and logs saved to a file with `w`.
 - **Knows your access**: the header shows your role (admin, read-write, read-only), checked against RBAC.
 - **Built for scale**: stays fast with tens of thousands of objects.
 
@@ -103,14 +103,14 @@ Press `?` anywhere for the keys on that screen. The essentials:
 | `/` | search the list |
 | `Enter` | drill in, from a Deployment down to a container's logs |
 | `i` / `R` | info panel / related objects |
-| `V` | the events of the selected object (and of its pods) |
+| `E` | the events of the selected object (and of its pods) |
 | `y` / `e` / `D` | YAML / edit / delete |
 | `l` / `L` | a pod's logs / a whole workload's |
 | `0`-`9` | switch to a reserved namespace |
 | `!` | problems across the cluster |
 | `N` | the last notifications, in full: what each action did and the errors the server gave |
 | `v` | rollout history of a workload |
-| `X` | a debug container in a pod |
+| `B` | a debug container in a pod |
 | `c` / `K` | cordon / drain a node (drain evicts its pods; DaemonSet and unmanaged pods stay) |
 | `P` | permissions: your role or read-only |
 | `Space` | mark a row; `D`, `S` and `r` then act on every marked row |
@@ -175,7 +175,7 @@ Themes also switch live with `T`.
 
 ### Extensions
 
-Extensions add views and dashboards for Flux, Argo CD, cert-manager, Istio and more (`E` lists them).
+Extensions add views and dashboards for Flux, Argo CD, cert-manager, Istio and more (`X` lists them).
 Each is a manifest, bundled or yours in `~/.config/knav/extensions/<id>/manifest.toml`: it lists the
 kinds it covers and, optionally, dashboard widgets that draw as cards:
 

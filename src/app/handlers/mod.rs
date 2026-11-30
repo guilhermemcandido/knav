@@ -472,7 +472,7 @@ fn global_key(code: KeyCode, st: &mut State, active_context: &str) -> Result<boo
             st.mode = Mode::Command { input: String::new(), selected: 0, back };
         }
         KeyCode::Char('C') => open_context_switcher(&mut st.mode, active_context),
-        KeyCode::Char('E') => extensions::open(st),
+        KeyCode::Char('X') => extensions::open(st),
         KeyCode::Char('P') => permissions::open(st),
         KeyCode::Char('!') => problems::open(st),
         KeyCode::Char('N') => notifications::open(st),
@@ -536,7 +536,7 @@ mod key_tests {
     #[test]
     fn shift_e_opens_the_extensions_browser_from_anywhere() {
         let mut st = State::new(icons::IconCache::halfblocks(), Favorites::default(), Config::default());
-        assert!(global_key(KeyCode::Char('E'), &mut st, "ctx").unwrap());
+        assert!(global_key(KeyCode::Char('X'), &mut st, "ctx").unwrap());
         assert!(matches!(st.mode, Mode::Extensions { .. }));
     }
 }

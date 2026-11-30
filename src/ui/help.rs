@@ -9,7 +9,7 @@ pub(super) struct Section {
 }
 
 const NAVIGATION_KEYS: [&str; 5] = ["↑↓", "g/G", "hjkl", "←↑↓→", "jk"];
-const GENERAL_KEYS: [&str; 15] = ["?", "n", "0-9", "s", "A", "/", "m", "b/m", "C", "E", "T", ",", "q/esc", "esc", "space"];
+const GENERAL_KEYS: [&str; 15] = ["?", "n", "0-9", "s", "A", "/", "m", "b/m", "C", "X", "T", ",", "q/esc", "esc", "space"];
 
 /// Screen hints are lowercase ("containers"); help reads as a list of labels.
 fn capitalized(what: &str) -> String {
@@ -54,7 +54,7 @@ pub(super) fn help_sections(hints: &[(&str, &str)], slots: &[Option<String>]) ->
                     shown(":", "command", "Command mode"),
                     shown("n", "namespaces", "Pick a namespace"),
                     shown("C", "contexts", "Switch context"),
-                    shown("E", "extensions", "Extensions"),
+                    shown("X", "extensions", "Extensions"),
                     shown("T", "themes", "Themes"),
                     entry("f", "Home: favorites or all kinds"),
                     entry("*", "Pin a kind to Home"),
@@ -91,7 +91,7 @@ pub(super) fn help_sections(hints: &[(&str, &str)], slots: &[Option<String>]) ->
                 shown("ctrl-w", "wide", "Wide columns"),
                 shown("n", "namespaces", "Pick a namespace"),
                 shown("C", "contexts", "Switch context"),
-                shown("E", "extensions", "Extensions"),
+                shown("X", "extensions", "Extensions"),
                 shown("T", "themes", "Themes"),
                 entry("*", "Pin this kind to Home"),
                 shown(",", "settings", "Settings"),
@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn screen_specific_keys_go_under_resource_and_common_ones_do_not_repeat() {
-        let hints = [("↑↓/jk", "move"), ("enter", "containers"), ("d", "spec"), ("D", "delete"), ("n", "namespaces"), ("C", "contexts"), ("E", "extensions"), ("T", "themes"), (",", "settings"), ("q/esc", "back")];
+        let hints = [("↑↓/jk", "move"), ("enter", "containers"), ("d", "spec"), ("D", "delete"), ("n", "namespaces"), ("C", "contexts"), ("X", "extensions"), ("T", "themes"), (",", "settings"), ("q/esc", "back")];
         let sections = help_sections(&hints, &[]);
         let resource: Vec<&str> = sections[0].entries.iter().map(|(k, _)| k.as_str()).collect();
         assert_eq!(resource, ["enter", "d", "D"]);

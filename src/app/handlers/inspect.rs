@@ -136,7 +136,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                     shell_request = Some((namespace.clone(), pod.clone(), container.name.clone()));
                 }
             }
-            KeyCode::Char('X') => {
+            KeyCode::Char('B') => {
                 let shown = sorted_containers(containers, sort.spec);
                 if let Some(container) = state.selected().and_then(|i| shown.get(i)) {
                     debug_request = Some((namespace.clone(), pod.clone(), container.name.clone()));

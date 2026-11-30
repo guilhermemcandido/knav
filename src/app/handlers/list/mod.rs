@@ -119,7 +119,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
             key.code
         } {
             // Keys that act on the selected row say so when there is none.
-            KeyCode::Char('d' | 'y' | 'R' | 'Y' | 'e' | 'X' | 'v' | 'F' | 'O' | ' ' | 'l' | 'p' | 'L' | 'D' | 'S' | 'r' | 'c' | 'u' | 't') if row_count == 0 => {
+            KeyCode::Char('d' | 'y' | 'R' | 'Y' | 'e' | 'B' | 'v' | 'F' | 'O' | ' ' | 'l' | 'p' | 'L' | 'D' | 'S' | 'r' | 'c' | 'u' | 't') if row_count == 0 => {
                 ui::refuse("Nothing selected");
             }
             // `q` and Esc undo one step: out of a drill-down, or back to the mode a jump
@@ -265,7 +265,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                 }
             }
             // A debug container beside a pod's first container.
-            KeyCode::Char('X') => {
+            KeyCode::Char('B') => {
                 if let Some(manifest) = selected_manifest(st, cx.d, catalog, client).filter(|m| m.get("kind").and_then(|k| k.as_str()) == Some("Pod")) {
                     let first = manifest.get("spec").and_then(|s| s.get("containers")).and_then(|c| c.get(0)).and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or_default().to_string();
                     super::ask_debug(st, &manifest, &first);
@@ -346,7 +346,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                 }
             }
             // The Events browser, narrowed to the selected object (its name also catches its pods' events).
-            KeyCode::Char('V') => {
+            KeyCode::Char('E') => {
                 if let Some(target) = selected_manifest(st, cx.d, catalog, client).as_ref().and_then(Target::from_manifest) {
                     let filter = k8s::EventFilter::All;
                     st.mode = Mode::Events { filter, search: target.name, editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
