@@ -49,7 +49,7 @@ pub(crate) enum Mode {
     Notice { text: String, tone: crate::ops::NoticeTone, back: Box<Mode> },
     /// The settings screen, saving each setting as it changes.
     Settings { tab: ui::SettingsTab, settings: Vec<crate::app::settings::Setting>, state: TableState, editing: Option<String>, capture: Option<KeyCapture>, error: Option<String>, back: Box<Mode> },
-    /// The Extensions screen (`E`). `/` types a filter, Enter keeps it, Esc clears it.
+    /// The Extensions screen (`X`). `/` types a filter, Enter keeps it, Esc clears it.
     Extensions { filter: String, filter_editing: bool, state: TableState, error: Option<String>, back: Box<Mode> },
     /// The theme list, previewing each theme live as you move through it.
     ThemePicker { entries: Vec<crate::theme::ThemeEntry>, state: TableState, back: Box<Mode> },

@@ -1,4 +1,4 @@
-//! The Extensions screen (`E`): turn extensions on or off and search them by name.
+//! The Extensions screen (`X`): turn extensions on or off and search them by name.
 
 use super::super::*;
 use super::Cx;

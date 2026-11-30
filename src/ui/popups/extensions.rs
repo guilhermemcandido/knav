@@ -1,4 +1,4 @@
-//! The Extensions screen (`E`): turn extensions on or off, see whether each one's kinds
+//! The Extensions screen (`X`): turn extensions on or off, see whether each one's kinds
 //! exist on this cluster, and search.
 
 use super::*;
