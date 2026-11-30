@@ -125,9 +125,9 @@ pub(super) struct State {
     /// `marked_kind`'s list and are dropped when it changes.
     pub marked: std::collections::HashSet<String>,
     pub marked_kind: ResourceKind,
-    /// `Ctrl-z`: list only the rows that need a look.
+    /// `z`: list only the rows that need a look.
     pub faults_only: bool,
-    /// `Ctrl-w`: show the extra columns.
+    /// `w`: show the extra columns.
     pub wide: bool,
     /// The views visited, oldest first, and where in that trail we are (`[` and `]`).
     pub history: Vec<View>,

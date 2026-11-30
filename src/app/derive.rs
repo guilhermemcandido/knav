@@ -39,9 +39,9 @@ pub(super) struct Query<'a> {
     pub scope: Option<&'a Scope>,
     pub search: &'a str,
     pub sort: Option<SortSpec>,
-    /// Show only rows that need a look (`Ctrl-z`).
+    /// Show only rows that need a look (`z`).
     pub faults: bool,
-    /// Show the extra columns (`Ctrl-w`), which the sort keys must know about.
+    /// Show the extra columns (`w`), which the sort keys must know about.
     pub wide: bool,
     /// The Overview's category order and hidden entries.
     pub layout: &'a crate::config::OverviewConfig,

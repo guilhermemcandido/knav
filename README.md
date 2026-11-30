@@ -116,7 +116,7 @@ Press `?` anywhere for the keys on that screen. The essentials:
 | `Space` | mark a row; `D`, `S` and `r` then act on every marked row |
 | `Esc` | clear marks, then the filter, then go back |
 | `ctrl-d` / `ctrl-u` | half a page down / up (also `ctrl-f` / `ctrl-b`) |
-| `ctrl-z` / `ctrl-w` | faults only / wide columns |
+| `z` / `w` | faults only / wide columns |
 | `[` / `]` | the view before / after this one |
 | `b` | sidebar |
 | drag with the mouse | select text; it is copied when you let go |

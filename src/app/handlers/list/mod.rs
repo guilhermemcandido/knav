@@ -33,22 +33,23 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
         return Ok(None);
     }
     match (event, &mut st.mode) {
-        // Ctrl-z lists only rows that need a look, Ctrl-w adds the wide columns, and any
-        // other Ctrl key does nothing rather than acting as its letter.
+        // Any other Ctrl key does nothing rather than acting as its letter.
         (Event::Key(key), Mode::List) if key.modifiers.contains(KeyModifiers::CONTROL) => match key.code {
-            KeyCode::Char('z') => {
-                st.faults_only = !st.faults_only;
-                st.table_state.select(Some(0));
-            }
-            KeyCode::Char('w') => {
-                st.wide = !st.wide;
-                st.hscroll = 0;
-            }
             // Scroll the info panel.
             KeyCode::Char('d') if st.info_panel => st.info_scroll += 8,
             KeyCode::Char('u') if st.info_panel => st.info_scroll = st.info_scroll.saturating_sub(8),
             _ => {}
         },
+        // `z` lists only rows that need a look, `w` adds the wide columns.
+        (Event::Key(key), Mode::List) if !st.sort_choosing && matches!(key.code, KeyCode::Char('z' | 'w')) => {
+            if key.code == KeyCode::Char('z') {
+                st.faults_only = !st.faults_only;
+                st.table_state.select(Some(0));
+            } else {
+                st.wide = !st.wide;
+                st.hscroll = 0;
+            }
+        }
         // Sort mode (`s`): a digit or the header cursor and Enter picks a column. The same
         // column again flips it, then clears it. It stays on until `s`, Esc or `q`.
         (Event::Key(key), Mode::List)

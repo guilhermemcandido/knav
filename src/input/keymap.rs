@@ -105,8 +105,8 @@ bindings! {
     ("history_back", "History back", &[List], &["["]),
     ("history_forward", "History forward", &[List], &["]"]),
     ("last_view", "Last view", &[List], &["-"]),
-    ("faults", "Faults only", &[List], &["ctrl-z"]),
-    ("wide", "Wide columns", &[List], &["ctrl-w"]),
+    ("faults", "Faults only", &[List], &["z"]),
+    ("wide", "Wide columns", &[List], &["w"]),
 }
 
 /// A key as the keymap compares them: code plus Ctrl and Alt. Shift is folded into
@@ -485,9 +485,9 @@ mod tests {
 
     #[test]
     fn several_keys_map_position_by_position() {
-        let (map, problems) = Keymap::from_config(&keys(&[("move_down", &["z", "down"])]));
+        let (map, problems) = Keymap::from_config(&keys(&[("move_down", &["Z", "down"])]));
         assert!(problems.is_empty(), "{problems:?}");
-        assert_eq!(map.translate(List, &press(KeyCode::Char('z'))), Some(press(KeyCode::Char('j'))));
+        assert_eq!(map.translate(List, &press(KeyCode::Char('Z'))), Some(press(KeyCode::Char('j'))));
         assert_eq!(map.translate(List, &press(KeyCode::Down)), Some(press(KeyCode::Down)));
         assert_eq!(map.translate(List, &press(KeyCode::Char('j'))), None);
     }
@@ -530,10 +530,10 @@ mod tests {
 
     #[test]
     fn hints_show_the_keys_in_effect() {
-        let (map, _) = Keymap::from_config(&keys(&[("delete", &["W"]), ("move_down", &["z", "down"])]));
+        let (map, _) = Keymap::from_config(&keys(&[("delete", &["W"]), ("move_down", &["Z", "down"])]));
         assert_eq!(map.display(List, "D"), "W");
         assert_eq!(map.display(List, "s"), "s", "untouched");
-        assert_eq!(map.display_hint(List, "j/down"), "z/down");
+        assert_eq!(map.display_hint(List, "j/down"), "Z/down");
         assert_eq!(map.display(List, "zzz"), "zzz");
     }
 }
