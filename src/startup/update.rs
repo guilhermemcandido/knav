@@ -228,12 +228,30 @@ fn triple_for(os: &str, arch: &str) -> Option<&'static str> {
     }
 }
 
-/// The release GitHub reports as the latest, e.g. `v0.2.0`, with its notes.
+/// The release GitHub reports as the latest, e.g. `v0.2.0`, with its notes. When the API
+/// refuses (rate limit), the tag comes from where github.com redirects `releases/latest`.
 fn latest_release() -> Result<Release> {
-    let body = download(&format!("https://api.github.com/repos/{REPO}/releases/latest"))?;
+    let body = match download(&format!("https://api.github.com/repos/{REPO}/releases/latest")) {
+        Ok(body) => body,
+        Err(api_error) => return latest_tag_by_redirect().map(|tag| Release { tag, body: String::new() }).map_err(|_| api_error),
+    };
     let tag = tag_from_release_json(&body)?;
     let notes = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|j| j.get("body")?.as_str().map(String::from)).unwrap_or_default();
     Ok(Release { tag, body: notes })
+}
+
+fn latest_tag_by_redirect() -> Result<String> {
+    let output = std::process::Command::new("curl")
+        .args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "10", "--max-time", "30", "-o", "/dev/null", "-w", "%{url_effective}"])
+        .arg(format!("https://github.com/{REPO}/releases/latest"))
+        .output()
+        .context("couldn't run curl (is it installed?)")?;
+    let url = String::from_utf8_lossy(&output.stdout);
+    tag_from_release_url(url.trim()).context("couldn't find the latest release")
+}
+
+fn tag_from_release_url(url: &str) -> Option<String> {
+    url.rsplit_once("/releases/tag/").map(|(_, tag)| tag.to_string()).filter(|t| !t.is_empty() && !t.contains('/'))
 }
 
 fn tag_from_release_json(body: &[u8]) -> Result<String> {
@@ -376,6 +394,12 @@ mod tests {
     fn the_tag_is_read_from_the_releases_api_shape() {
         let body = br#"{"tag_name": "v0.2.0", "name": "v0.2.0"}"#;
         assert_eq!(tag_from_release_json(body).unwrap(), "v0.2.0");
+    }
+
+    #[test]
+    fn the_tag_is_read_from_the_latest_release_redirect() {
+        assert_eq!(tag_from_release_url("https://github.com/o/knav/releases/tag/v0.1.0").as_deref(), Some("v0.1.0"));
+        assert_eq!(tag_from_release_url("https://github.com/o/knav/releases"), None);
     }
 
     #[test]
