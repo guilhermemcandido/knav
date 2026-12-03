@@ -348,7 +348,7 @@ fn filter_values(input: &str, crds: &[k8s::CrdInfo], apis: &[k8s::ApiInfo]) -> O
                 key(a).cmp(&key(b))
             });
             groups.dedup_by(|a, b| a.1 == b.1);
-            groups.into_iter().map(|(native, group)| (if group.is_empty() { "core".to_string() } else { group.to_string() }, if native { "Built-in API group" } else { "API group" })).collect()
+            groups.into_iter().map(|(native, group)| (if group.is_empty() { "core".to_string() } else { group.to_string() }, if native { category(if group.is_empty() { "core" } else { group }).unwrap_or("Kubernetes API") } else { "Custom API" })).collect()
         }
         "is" => vec![("builtin".into(), "Kinds Kubernetes ships"), ("custom".into(), "Kinds added by CRDs")],
         _ => return None,
@@ -630,7 +630,8 @@ impl Suggestion {
             tags.push((own.to_string(), ui::TagRole::Knav));
         }
         match self.cmd {
-            Cmd::Kind(ResourceKind::CustomResourceGroup(_)) if self.depth == 0 => tags.push(("API group".to_string(), ui::TagRole::GroupRow)),
+            Cmd::Kind(ResourceKind::CustomResourceGroup(_)) if self.depth == 0 => tags.push(("Custom API".to_string(), ui::TagRole::GroupRow)),
+            _ if self.built_in && self.depth == 0 && self.is_header() => tags.push((category(&self.label).unwrap_or("Kubernetes API").to_string(), ui::TagRole::Native)),
             _ if self.built_in && self.depth == 0 => tags.push(("Built-in".to_string(), ui::TagRole::Native)),
             _ => {}
         }
@@ -744,6 +745,32 @@ pub(crate) fn filtered_names<'a>(names: &'a [String], filter: &str, sort: ListSo
     let mut shown: Vec<&String> = scored.into_iter().map(|(_, n)| n).collect();
     apply(&mut shown, sort.spec, |name, column| namespace_key(name, favorites.key_of(name), column));
     shown
+}
+
+/// A plain name for a well known built-in API group (`core` is the empty group).
+fn category(group: &str) -> Option<&'static str> {
+    Some(match group {
+        "core" => "Core",
+        "apps" => "Workloads",
+        "batch" => "Jobs",
+        "autoscaling" => "Autoscaling",
+        "networking.k8s.io" => "Networking",
+        "storage.k8s.io" => "Storage",
+        "rbac.authorization.k8s.io" => "RBAC",
+        "policy" => "Policy",
+        "apiextensions.k8s.io" => "CRDs",
+        "admissionregistration.k8s.io" => "Admission",
+        "coordination.k8s.io" => "Leases",
+        "certificates.k8s.io" => "Certificates",
+        "scheduling.k8s.io" => "Scheduling",
+        "discovery.k8s.io" => "Discovery",
+        "node.k8s.io" => "Nodes",
+        "events.k8s.io" => "Events",
+        "metrics.k8s.io" => "Metrics",
+        "flowcontrol.apiserver.k8s.io" => "API priority",
+        "apiregistration.k8s.io" => "Aggregation",
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
@@ -1019,7 +1046,7 @@ mod tests {
         let found = command_suggestions("environ", &crds, &[], &[], &[], &[]);
         assert!(matches!(found[0].cmd, Cmd::Kind(ResourceKind::CustomResourceGroup("platform.example.com"))), "the group comes first");
         assert_eq!(found[0].depth, 0);
-        assert_eq!(found[0].tags()[0].0, "API group");
+        assert_eq!(found[0].tags()[0].0, "Custom API");
         assert!(matches!(found[1].cmd, Cmd::Crd(0)), "the match is first under it");
         assert_eq!(found[1].depth, 1);
         assert_eq!(found[1].tags()[0].0, "Environment");
@@ -1177,7 +1204,7 @@ mod tests {
         let found = command_suggestions("ingress", &[], &apis, &[], &[], &[]);
         let layout: Vec<(u8, &str)> = found.iter().map(|s| (s.depth, s.label.as_str())).collect();
         let header = layout.iter().position(|r| *r == (0, "networking.k8s.io")).expect("networking header");
-        assert_eq!(found[header].tags()[0].0, "Built-in", "{layout:?}");
+        assert_eq!(found[header].tags()[0].0, "Networking", "{layout:?}");
         let under: Vec<&str> = layout[header + 1..].iter().take_while(|r| r.0 == 1).map(|r| r.1).collect();
         assert!(under.iter().any(|l| l.starts_with("ingresses")) && under.iter().any(|l| l.starts_with("ingressclasses")), "{layout:?}");
         let ingress = found.iter().find(|s| s.label.starts_with("ingresses")).unwrap();
@@ -1314,4 +1341,12 @@ mod tests {
         let built_in: Vec<&str> = many.iter().filter(|s| s.depth == 0 && s.built_in).map(|s| s.label.as_str()).collect();
         assert_eq!(built_in, ["core", "apps"], "{built_in:?}");
     }
+
+    #[test]
+    fn well_known_groups_get_a_plain_category() {
+        assert_eq!(category("apps"), Some("Workloads"));
+        assert_eq!(category("core"), Some("Core"));
+        assert_eq!(category("platform.example.com"), None);
+    }
 }
+
