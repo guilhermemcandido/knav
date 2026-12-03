@@ -108,7 +108,7 @@ Press `?` anywhere for the keys on that screen. The essentials:
 | `l` / `L` | a pod's logs / a whole workload's |
 | `0`-`9` | switch to a reserved namespace |
 | `!` | problems across the cluster |
-| `N` | the last notifications, in full: what each action did and the errors the server gave |
+| `N` | the last notifications, in full: what each action did and the errors the server gave; `y` copies the selected one |
 | `v` | rollout history of a workload |
 | `B` | a debug container in a pod |
 | `c` / `K` | cordon / drain a node (drain evicts its pods; DaemonSet and unmanaged pods stay) |

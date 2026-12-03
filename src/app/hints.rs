@@ -101,7 +101,7 @@ pub(crate) fn hints_for(mode: &Mode, current_kind: ResourceKind) -> Vec<(&'stati
         Mode::NodeDetail { editing: true, .. } => Vec::new(),
         Mode::NodeDetail { .. } => vec![("↑↓/jk", "move"), ("enter", "containers"), ("d", "spec"), ("e", "edit"), ("s", "sort"), ("/", "search"), ("q/esc", "back")],
         Mode::Events { editing: true, .. } => Vec::new(),
-        Mode::Events { .. } => vec![("↑↓/jk", "move"), ("enter", "detail"), ("a/w/n", "filter"), ("/", "search"), ("q/esc", "back")],
+        Mode::Events { .. } => vec![("↑↓/jk", "move"), ("enter", "detail"), ("y", "copy"), ("a/w/n", "filter"), ("/", "search"), ("q/esc", "back")],
         Mode::EventDetail { .. } => vec![("q/esc", "back")],
         Mode::ResourcesDetail => vec![("q/esc", "back")],
         Mode::ColumnDetail { .. } => vec![("←↑↓→/hjkl", "move"), ("enter", "open"), ("q/esc", "back")],

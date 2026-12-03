@@ -44,6 +44,26 @@ fn note_watch_error(kind: &str, error: &dyn std::fmt::Display) {
     }
 }
 
+/// The server's own message and code when the error is an API response (not the Debug dump).
+fn clean(error: &watcher::Error) -> String {
+    use watcher::Error as E;
+    let api = match error {
+        E::InitialListFailed(kube::Error::Api(r)) | E::WatchStartFailed(kube::Error::Api(r)) | E::WatchFailed(kube::Error::Api(r)) | E::WatchError(r) => Some(r),
+        _ => None,
+    };
+    api.map_or_else(|| error.to_string(), |r| format!("{} ({})", r.message, r.code))
+}
+
+/// A permission error does not fix itself, so the watch gives up instead of retrying for ever.
+fn denied(error: &watcher::Error) -> bool {
+    use watcher::Error as E;
+    let code = match error {
+        E::InitialListFailed(kube::Error::Api(r)) | E::WatchStartFailed(kube::Error::Api(r)) | E::WatchFailed(kube::Error::Api(r)) | E::WatchError(r) => r.code,
+        _ => return false,
+    };
+    code == 401 || code == 403
+}
+
 /// A watch error to show, once: the same one is not repeated for a minute.
 pub fn take_watch_error() -> Option<(String, String)> {
     let (message, full) = WATCH_ERROR.lock().ok()?.take()?;
@@ -146,7 +166,12 @@ pub fn watch_store_after(client: Client, after: impl std::future::Future<Output 
                 Ok(_) => {
                     CHANGES.fetch_add(1, Ordering::Relaxed);
                 }
-                Err(e) => note_watch_error("events", &e),
+                Err(e) => {
+                    note_watch_error("events", &clean(&e));
+                    if denied(&e) {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -169,7 +194,12 @@ where
                 Ok(_) => {
                     CHANGES.fetch_add(1, Ordering::Relaxed);
                 }
-                Err(e) => note_watch_error(&K::kind(&()), &e),
+                Err(e) => {
+                    note_watch_error(&K::kind(&()), &clean(&e));
+                    if denied(&e) {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -212,7 +242,12 @@ where
                 Ok(_) => {
                     CHANGES.fetch_add(1, Ordering::Relaxed);
                 }
-                Err(e) => note_watch_error(&K::kind(&()), &e),
+                Err(e) => {
+                    note_watch_error(&K::kind(&()), &clean(&e));
+                    if denied(&e) {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -291,6 +326,17 @@ mod streaming_probe {
 #[cfg(test)]
 mod watch_error_tests {
     use super::*;
+
+    #[test]
+    fn an_api_error_reads_as_its_message_and_a_denial_stops_the_watch() {
+        let response = |code| kube::core::Status::failure("secrets is forbidden: User \"ana\" cannot watch resource", "Forbidden").with_code(code).boxed();
+        let forbidden = watcher::Error::WatchFailed(kube::Error::Api(response(403)));
+        let text = clean(&forbidden);
+        assert_eq!(text, "secrets is forbidden: User \"ana\" cannot watch resource (403)");
+        assert!(!text.contains("Status {"));
+        assert!(denied(&forbidden));
+        assert!(!denied(&watcher::Error::WatchFailed(kube::Error::Api(response(500)))));
+    }
 
     #[test]
     fn a_watch_error_is_named_plainly_and_shown_once() {

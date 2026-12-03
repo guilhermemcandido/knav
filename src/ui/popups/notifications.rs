@@ -9,7 +9,7 @@ pub(in crate::ui) fn draw_notifications(frame: &mut Frame, view: NotificationsVi
     frame.render_widget(Clear, area);
     let muted = Style::default().fg(theme().muted);
     let title = pill_title(&format!("Notifications ({})", entries.len()), false, theme_border(false));
-    let block = Block::default().borders(Borders::ALL).border_set(border_set()).border_style(theme_border(false)).title(title).title_bottom(hint_strip(&[("↑↓", "move"), ("g/G", "first/last"), ("esc", "back")]).right_aligned());
+    let block = Block::default().borders(Borders::ALL).border_set(border_set()).border_style(theme_border(false)).title(title).title_bottom(hint_strip(&[("↑↓", "move"), ("g/G", "first/last"), ("y", "copy"), ("Y", "copy all"), ("esc", "back")]).right_aligned());
     if entries.is_empty() {
         frame.render_widget(Paragraph::new(Line::styled("Nothing yet. Errors, refusals and the results of actions are kept here.", muted)).alignment(Alignment::Center).block(block), area);
         return;
@@ -25,7 +25,8 @@ pub(in crate::ui) fn draw_notifications(frame: &mut Frame, view: NotificationsVi
             Level::Failed => ("✗", theme().bad),
         };
         let first = e.text.lines().next().unwrap_or("");
-        Row::new([Cell::from(e.time.clone()).style(muted), Cell::from(mark).style(Style::default().fg(color)), Cell::from(first.to_string()).style(theme_row(false))])
+        let first = if e.count > 1 { format!("{first} (x{})", e.count) } else { first.to_string() };
+        Row::new([Cell::from(e.time.clone()).style(muted), Cell::from(mark).style(Style::default().fg(color)), Cell::from(first).style(theme_row(false))])
     });
     let table = Table::new(rows, [Constraint::Length(8), Constraint::Length(1), Constraint::Fill(1)])
         .column_spacing(2)
@@ -48,7 +49,7 @@ mod tests {
     #[test]
     fn the_selected_notification_shows_in_full_beneath_the_list() {
         let long = "pod: access denied (forbidden)\npods is forbidden: User \"ana\" cannot list resource \"pods\" in API group \"\" in the namespace \"kube-system\"";
-        let entries = vec![Entry { time: "10:00:00".into(), level: Level::Failed, text: long.into() }, Entry { time: "09:59:00".into(), level: Level::Done, text: "Deleted pod a".into() }];
+        let entries = vec![Entry { time: "10:00:00".into(), level: Level::Failed, text: long.into(), count: 1 }, Entry { time: "09:59:00".into(), level: Level::Done, text: "Deleted pod a".into(), count: 1 }];
         let mut state = TableState::default().with_selected(0);
         let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 30)).unwrap();
         terminal.draw(|frame| draw_notifications(frame, NotificationsView { entries: &entries, state: &mut state })).unwrap();

@@ -30,6 +30,14 @@ use super::*;
 
 /// One key typed into a search box: Esc clears and leaves, Enter keeps and leaves, the
 /// rest edits. `true` when the text changed, so the caller can reset its selection.
+/// Copies `text` to the clipboard and says so in a toast.
+pub(super) fn copy_to_clipboard(text: &str) {
+    match clipboard::copy(text) {
+        Ok(how) => ui::show_toast(format!("Copied{}", clipboard::how_note(how)), true),
+        Err(e) => ui::refuse(format!("{e:#}")),
+    }
+}
+
 pub(super) fn edit_line(code: KeyCode, text: &mut String, editing: &mut bool) -> bool {
     match code {
         KeyCode::Esc => {

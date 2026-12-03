@@ -23,6 +23,12 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
             KeyCode::Char('n') => *filter = k8s::EventFilter::Normal,
             KeyCode::Char('j') | KeyCode::Down => select_next(state, k8s::filter_events(&overview.events, *filter, search, sort.spec).len()),
             KeyCode::Char('k') | KeyCode::Up => select_prev(state, k8s::filter_events(&overview.events, *filter, search, sort.spec).len()),
+            KeyCode::Char('y' | 'c') => {
+                let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, search, sort.spec).get(i).map(|e| (*e).clone()));
+                if let Some(e) = entry {
+                    super::copy_to_clipboard(&format!("{} {} {}/{}: {}", e.reason, e.age, e.kind, e.object, e.message));
+                }
+            }
             KeyCode::Enter => {
                 let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, search, sort.spec).get(i).map(|e| (*e).clone()));
                 if let Some(entry) = entry {
@@ -44,8 +50,9 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                 st.mode = Mode::EventDetail { entry, back };
             }
         }
-        (Event::Key(key), Mode::EventDetail { back, .. }) => match key.code {
+        (Event::Key(key), Mode::EventDetail { back, entry }) => match key.code {
             KeyCode::Char('q') | KeyCode::Esc => st.mode = std::mem::replace(&mut **back, Mode::List),
+            KeyCode::Char('y' | 'c') => super::copy_to_clipboard(&format!("{} {} {}/{}: {}", entry.reason, entry.age, entry.kind, entry.object, entry.message)),
             _ => {}
         },
         (Event::Key(key), Mode::ResourcesDetail) => match key.code {

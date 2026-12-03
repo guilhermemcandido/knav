@@ -19,18 +19,25 @@ pub struct Entry {
     pub time: String,
     pub level: Level,
     pub text: String,
+    /// How many times it happened; a repeat bumps this instead of adding a line.
+    pub count: u32,
 }
 
 static LOG: Mutex<VecDeque<Entry>> = Mutex::new(VecDeque::new());
 
-/// Remembers a notification. The same text twice in a row is kept once.
+/// Remembers a notification. A repeat of a recent one counts up that line instead of adding one.
 pub fn record(level: Level, text: &str) {
     let Ok(mut log) = LOG.lock() else { return };
-    if log.back().is_some_and(|last| last.text == text) {
+    let time = k8s_openapi::jiff::Zoned::now().strftime("%H:%M:%S").to_string();
+    let recent = log.len().saturating_sub(20);
+    if let Some(at) = (recent..log.len()).rev().find(|&i| log[i].text == text) {
+        let mut entry = log.remove(at).expect("index is in range");
+        entry.count += 1;
+        entry.time = time;
+        log.push_back(entry);
         return;
     }
-    let time = k8s_openapi::jiff::Zoned::now().strftime("%H:%M:%S").to_string();
-    log.push_back(Entry { time, level, text: text.to_string() });
+    log.push_back(Entry { time, level, text: text.to_string(), count: 1 });
     while log.len() > KEPT {
         log.pop_front();
     }
@@ -53,5 +60,8 @@ mod tests {
         let seen = all();
         assert_eq!(seen[0].text, "Deleted pod a");
         assert_eq!(seen.iter().filter(|e| e.text.starts_with("pods is forbidden")).count(), 1);
+        assert_eq!(seen.iter().find(|e| e.text.starts_with("pods is forbidden")).map(|e| e.count), Some(2));
+        record(Level::Failed, "pods is forbidden: cannot list");
+        assert_eq!(all()[0].count, 3, "a repeat moves to the top with its count");
     }
 }

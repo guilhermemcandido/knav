@@ -131,7 +131,7 @@ pub(in crate::ui) fn draw_problems(frame: &mut Frame, view: ProblemsView) {
     });
     let title = pill_title(&if problems.len() == total { format!("Problems ({total})") } else { format!("Problems ({}/{total})", problems.len()) }, false, theme_border(false));
     let block = with_search(Block::default().borders(Borders::ALL).border_set(border_set()).border_style(theme_border(false)).title(title), search, editing, false)
-        .title_bottom(hint_strip(&[("↑↓", "move"), ("enter", "open"), ("/", "search"), ("esc", "back")]).right_aligned());
+        .title_bottom(hint_strip(&[("↑↓", "move"), ("enter", "open"), ("y", "copy"), ("/", "search"), ("esc", "back")]).right_aligned());
     if problems.is_empty() {
         let message = if total == 0 { "Nothing needs a look" } else { "No problem matches" };
         frame.render_widget(Paragraph::new(Line::styled(message, muted)).alignment(Alignment::Center).block(block), area);

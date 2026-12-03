@@ -42,6 +42,11 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
             KeyCode::Up | KeyCode::Char('k') => select_prev(state, shown.len()),
             KeyCode::Char('g') | KeyCode::Home => state.select(Some(0)),
             KeyCode::Char('G') | KeyCode::End => state.select(Some(shown.len().saturating_sub(1))),
+            KeyCode::Char('y' | 'c') => {
+                if let Some(p) = state.selected().and_then(|i| shown.get(i)) {
+                    super::copy_to_clipboard(&format!("{} {}: {}", p.place(), p.reason, p.detail));
+                }
+            }
             KeyCode::Enter => open = state.selected(),
             _ => {}
         },
