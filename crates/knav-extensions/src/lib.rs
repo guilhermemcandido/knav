@@ -1,4 +1,4 @@
-//! Read-only integrations (Flux, Argo CD, cert-manager, ...) described as TOML manifests:
+//! Read-only integrations (Flux, cert-manager, ...) described as TOML manifests:
 //! the bundled ones and any under `~/.config/knav/extensions/*/manifest.toml`.
 //! They are off by default; the Extensions screen (`E`) turns them on.
 
@@ -39,7 +39,6 @@ pub struct Registry {
 /// Secrets, read natively by `knav_k8s::helm`; the manifest adds k3s's HelmChart CRDs.
 const BUNDLED: &[(&str, &str)] = &[
     ("flux", include_str!("../bundled/flux.toml")),
-    ("argocd", include_str!("../bundled/argocd.toml")),
     ("helm", include_str!("../bundled/helm.toml")),
     ("karpenter", include_str!("../bundled/karpenter.toml")),
     ("cert-manager", include_str!("../bundled/cert-manager.toml")),
@@ -212,10 +211,10 @@ mod tests {
 
     #[test]
     fn a_filter_narrows_by_name_and_keeps_the_grouping() {
-        let loaded = vec![stub("flux", "Flux", true), stub("argocd", "Argo CD", true), stub("mine", "My Argo Thing", false)];
-        let order = visible_order(&loaded, "argo");
+        let loaded = vec![stub("flux", "Flux", true), stub("karpenter", "Karpenter", true), stub("mine", "My Karpenter Thing", false)];
+        let order = visible_order(&loaded, "karp");
         let names: Vec<&str> = order.iter().map(|&i| loaded[i].name.as_str()).collect();
-        assert_eq!(names, ["Argo CD", "My Argo Thing"], "matches by name regardless of bundled/external");
+        assert_eq!(names, ["Karpenter", "My Karpenter Thing"], "matches by name regardless of bundled/external");
     }
 
     #[test]
@@ -227,7 +226,7 @@ mod tests {
         let flux_only: Vec<String> = vec!["flux".into()];
         let kinds: Vec<_> = index.enabled(&flux_only).collect();
         assert!(kinds.iter().any(|k| k.group == "kustomize.toolkit.fluxcd.io" && k.kind == "Kustomization" && k.category == "GitOps"));
-        assert!(!kinds.iter().any(|k| k.group == "argoproj.io"), "argocd isn't enabled");
+        assert!(!kinds.iter().any(|k| k.group == "cert-manager.io"), "cert-manager isn't enabled");
     }
 
     #[test]

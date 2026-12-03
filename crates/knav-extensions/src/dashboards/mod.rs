@@ -70,7 +70,7 @@ pub fn find(category: &str, registry: &Registry) -> Option<Found> {
     if widgets.is_empty() {
         return None;
     }
-    // Extensions sharing a category (Flux and Argo CD under GitOps) share one dashboard,
+    // Extensions sharing a category (for example GitOps tools) share one dashboard,
     // named for the category; a lone extension names its own.
     let owners = registry.loaded.iter().filter(|l| l.error.is_none() && l.kinds.iter().any(|k| k.category == category)).count();
     let title = if owners > 1 { category.to_string() } else { owner.name.clone() };
@@ -200,19 +200,19 @@ mod tests {
         let registry = Registry::load(dir.path()); // no user dir: bundled manifests only
         let found = categories(&registry);
         assert!(found.contains(&"Karpenter"), "native");
-        assert!(found.contains(&"GitOps"), "declarative, from the Flux and Argo CD manifests");
+        assert!(found.contains(&"GitOps"), "declarative, from the Flux manifest");
         assert!(found.contains(&"Cert-Manager"), "declarative, from the bundled manifest");
         assert!(found.contains(&"Kyverno"), "declarative, from the bundled manifest");
     }
 
     #[test]
-    fn every_bundled_manifest_loads_and_gitops_is_shared_by_flux_and_argo() {
+    fn every_bundled_manifest_loads_and_gitops_is_declared_by_flux() {
         let dir = tempdir();
         let registry = Registry::load(dir.path());
         let broken: Vec<_> = registry.loaded.iter().filter(|l| l.error.is_some()).map(|l| (&l.id, &l.error)).collect();
         assert!(broken.is_empty(), "{broken:?}");
         let found = find("GitOps", &registry).expect("a GitOps dashboard");
-        assert_eq!(found.title(), "GitOps");
+        assert_eq!(found.title(), "Flux", "a lone extension names its own dashboard");
         assert_eq!(find("Istio", &registry).expect("an Istio dashboard").title(), "Istio");
     }
 

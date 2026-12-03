@@ -8,7 +8,7 @@ built in Rust. Think k9s with an IDE's explorer.
 - **Sidebar** of every kind, custom resources included, with live counts.
 - **Info panel** (`i`) explains the selected object: status, containers, events.
 - **Relations diagram** (`R`) shows what an object depends on and what depends on it.
-- **Extensions** (`X`) add views and dashboards for Flux, Argo CD, cert-manager and more. Read-only.
+- **Extensions** (`X`) add views and dashboards for Flux, cert-manager and more. Read-only.
 - **Problems** (`!`) lists everything that needs a look across the cluster, with the reason.
 - **CPU and memory** per pod, against its limits.
 - **Rollout history** (`v`) compares the revisions of a Deployment, StatefulSet or DaemonSet and rolls back.
@@ -175,7 +175,7 @@ Themes also switch live with `T`.
 
 ### Extensions
 
-Extensions add views and dashboards for Flux, Argo CD, cert-manager, Istio and more (`X` lists them).
+Extensions add views and dashboards for Flux, cert-manager, Istio and more (`X` lists them).
 Each is a manifest, bundled or yours in `~/.config/knav/extensions/<id>/manifest.toml`: it lists the
 kinds it covers and, optionally, dashboard widgets that draw as cards:
 
@@ -187,7 +187,7 @@ kinds it covers and, optionally, dashboard widgets that draw as cards:
 | `sum` | totals of numeric fields |
 | `list` | a table of fields, optionally sorted, with date columns |
 
-Several extensions that share a `category` share one dashboard (Flux and Argo CD under GitOps). The id
+Several extensions that share a `category` share one dashboard (for example several GitOps tools under GitOps). The id
 of an extension must be unique: a second one with the same id is refused. A dashboard can also be a
 sandboxed WASM component (see `examples/`).
 

@@ -444,9 +444,9 @@ mod tests {
     fn a_breakdown_card_counts_each_value_and_leaves_the_rest_as_other() {
         let objects = vec![app("Synced", "Healthy"), app("Synced", "Degraded"), app("OutOfSync", "Healthy"), app("Weird", "Healthy")];
         let spec = WidgetSpec::Breakdown { by: ".status.sync.status".into(), values: vec![["Synced".into(), "ok".into()], ["OutOfSync".into(), "warn".into()]], default: None };
-        let card = Card { label: "Argo CD sync".into(), spec, objects, total: 4, recent: vec![0; 12] };
+        let card = Card { label: "Sync".into(), spec, objects, total: 4, recent: vec![0; 12] };
         let lines = text(&card_widget(&card, 40));
-        assert!(lines[0].contains("Argo CD sync"), "{lines:?}");
+        assert!(lines[0].contains("Sync"), "{lines:?}");
         assert!(lines[1].contains("2 / 4  synced"), "{lines:?}");
         assert!(lines.iter().any(|l| l.contains("● 2 Synced") && l.contains("● 1 OutOfSync") && l.contains("● 1 other")), "{lines:?}");
     }

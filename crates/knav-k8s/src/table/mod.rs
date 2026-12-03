@@ -346,7 +346,7 @@ pub(super) fn parse_table(table: &Value) -> anyhow::Result<(Vec<TableColumn>, Ve
 }
 
 /// The columns a custom resource's state may be in, the most telling first. Flux and
-/// cert-manager say READY, Argo CD HEALTH and SYNC STATUS.
+/// cert-manager say READY, other CRDs HEALTH or SYNC STATUS.
 const STATUS_COLUMNS: [&str; 7] = ["STATUS", "PHASE", "STATE", "HEALTH", "HEALTH STATUS", "SYNC STATUS", "READY"];
 
 /// A row's state from its status column. A `True`/`False` READY reads as words.
