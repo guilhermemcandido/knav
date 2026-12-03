@@ -71,7 +71,7 @@ const HARD_MIN: usize = 3;
 
 /// Shortens `text` to `max` characters with an ellipsis in the middle: the start says
 /// what it is, the end is where generated names differ.
-fn middle_ellipsis(text: &str, max: usize) -> String {
+pub(in crate::ui) fn middle_ellipsis(text: &str, max: usize) -> String {
     let chars: Vec<char> = text.chars().collect();
     if chars.len() <= max || max < 2 {
         return text.to_string();

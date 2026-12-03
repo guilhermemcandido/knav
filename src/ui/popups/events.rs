@@ -5,16 +5,20 @@ use super::*;
 /// The Events browser: every event, filterable by severity.
 pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimmed: bool) {
     let EventsView { events, filter, search, editing, state, sort } = view;
-    let area = centered_rect(94, 88, frame.area());
-    frame.render_widget(Clear, area);
+    let full = centered_rect(94, 88, frame.area());
+    frame.render_widget(Clear, full);
+    let (area, strip) = events_areas(full);
 
     let filtered = crate::k8s::filter_events(events, filter, search, sort.spec());
+    // A long object name must not squeeze MESSAGE: keep its ends and cap its width.
+    let object_cap = usize::from(area.width / 4).clamp(16, 30);
+    let object_text = |e: &EventEntry| middle_ellipsis(&e.object, object_cap);
 
     const HEADERS: [&str; 6] = ["TYPE", "REASON", "OBJECT", "KIND", "MESSAGE", "AGE"];
     // MESSAGE takes whatever room the other columns leave.
     let window = layout_popup(
         &HEADERS,
-        filtered.iter().map(|e| vec![cell_width("Warning"), cell_width(&e.reason), cell_width(&e.object), cell_width(&e.kind), cell_width(&e.message), cell_width(&e.age)]),
+        filtered.iter().map(|e| vec![cell_width("Warning"), cell_width(&e.reason), cell_width(&object_text(e)), cell_width(&e.kind), cell_width(&e.message), cell_width(&e.age)]),
         area.width.saturating_sub(2),
         Some(4),
     );
@@ -37,7 +41,7 @@ pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimm
         Row::new(window.slice(vec![
             Cell::from(type_text).style(Style::default().fg(color)),
             Cell::from(Line::from(highlight_matches(&e.reason, search, cell_style))),
-            Cell::from(Line::from(highlight_matches(&e.object, search, cell_style))),
+            Cell::from(Line::from(highlight_matches(&object_text(e), search, cell_style))),
             Cell::from(Line::from(highlight_matches(&e.kind, search, cell_style))),
             Cell::from(Line::from(highlight_matches(&e.message, search, cell_style))),
             Cell::from(e.age.clone()).style(cell_style),
@@ -69,6 +73,31 @@ pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimm
         state.select(Some(selected.min(filtered.len().saturating_sub(1))));
     }
     frame.render_stateful_widget(table, area, state);
+    if let (Some(strip), Some(event)) = (strip, state.selected().and_then(|i| filtered.get(i))) {
+        let color = match event.severity {
+            crate::k8s::EventSeverity::Warning => theme().warn,
+            crate::k8s::EventSeverity::Normal => theme().ok,
+        };
+        let head = Line::from(vec![
+            Span::styled(event.reason.clone(), Style::default().fg(color).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("  {}/{}  {}", event.kind, event.object, event.age), Style::default().fg(theme().muted)),
+        ]);
+        let body = vec![head, Line::raw(event.message.clone())];
+        let block = Block::default().borders(Borders::ALL).border_set(border_set()).border_style(theme_border(dimmed)).title(pill_title("Message", dimmed, theme_border(dimmed)));
+        frame.render_widget(Paragraph::new(body).style(theme_row(dimmed)).wrap(Wrap { trim: false }).block(block), strip);
+    }
+}
+
+/// Height of the strip under the Events table that shows the selected message in full.
+const STRIP_HEIGHT: u16 = 5;
+
+/// The table's area and, when the popup is tall enough, the message strip below it.
+fn events_areas(full: Rect) -> (Rect, Option<Rect>) {
+    if full.height < 16 {
+        return (full, None);
+    }
+    let table = Rect { height: full.height - STRIP_HEIGHT, ..full };
+    (table, Some(Rect { y: full.y + table.height, height: STRIP_HEIGHT, ..full }))
 }
 
 /// Everything that needs a look, worst first, in the Events browser's frame so
@@ -134,6 +163,17 @@ pub fn event_row_at(frame_area: Rect, filtered_len: usize, offset: usize, row: u
     (index < filtered_len).then_some(index)
 }
 
+/// `event_row_at` for the Events browser, whose table stops above the message strip.
+pub fn events_row_at(frame_area: Rect, filtered_len: usize, offset: usize, row: u16) -> Option<usize> {
+    let (table, _) = events_areas(centered_rect(94, 88, frame_area));
+    let top = table.y + 2;
+    if row < top || row >= table.y + table.height.saturating_sub(1) {
+        return None;
+    }
+    let index = offset + usize::from(row - top);
+    (index < filtered_len).then_some(index)
+}
+
 /// One event in full, wrapped, since the browser's MESSAGE column clips it.
 pub(in crate::ui) fn draw_event_detail_popup(frame: &mut Frame, entry: &EventEntry) {
     let area = body_area(frame.area(), true);
@@ -163,4 +203,42 @@ pub(in crate::ui) fn draw_event_detail_popup(frame: &mut Frame, entry: &EventEnt
 
     let block = Block::default().borders(Borders::ALL).border_set(border_set()).title(pill_title("Event detail", false, Style::default()));
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }).block(block), area);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_object_name_leaves_room_for_the_message_and_the_strip_shows_it_whole() {
+        let message = "Readiness probe failed: Get http://10.0.0.1:8080/ready: connection refused";
+        let events = vec![EventEntry {
+            message: message.into(),
+            reason: "Unhealthy".into(),
+            object: "47a79537-db1b-4dab-bfba-354f95935ad0-7d9f8b6c5d-abcde".into(),
+            namespace: "ns".into(),
+            kind: "Pod".into(),
+            age: "5m".into(),
+            age_secs: 300,
+            severity: crate::k8s::EventSeverity::Warning,
+        }];
+        let mut state = TableState::default().with_selected(0);
+        let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+        let view = EventsView { events: &events, filter: EventFilter::All, search: "", editing: false, state: &mut state, sort: SortState::default() };
+        terminal.draw(|frame| draw_events_popup(frame, view, false)).unwrap();
+        let buffer = terminal.backend().buffer();
+        let rows: Vec<String> = (0..40).map(|y| (0..120).map(|x| buffer[(x, y)].symbol().to_string()).collect()).collect();
+        let table_row = rows.iter().find(|r| r.contains("Unhealthy") && r.contains("Pod")).expect("the event row");
+        assert!(table_row.contains("Readiness probe failed"), "the message is readable in the row: {table_row}");
+        assert!(rows.iter().any(|r| r.contains("Message")) && rows.iter().filter(|r| r.contains("connection refused")).count() >= 1, "{rows:#?}");
+    }
+
+    #[test]
+    fn rows_below_the_table_are_not_event_rows() {
+        let frame_area = Rect::new(0, 0, 120, 40);
+        let (table, strip) = events_areas(centered_rect(94, 88, frame_area));
+        let strip = strip.expect("tall enough for the strip");
+        assert_eq!(events_row_at(frame_area, 50, 0, table.y + 2), Some(0));
+        assert_eq!(events_row_at(frame_area, 50, 0, strip.y + 1), None);
+    }
 }

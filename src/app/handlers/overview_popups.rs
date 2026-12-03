@@ -37,7 +37,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
         }
         (Event::Mouse(mouse), Mode::Events { filter, search, state, sort, .. }) if matches!(mouse.kind, MouseEventKind::Down(_)) => {
             let filtered = k8s::filter_events(&overview.events, *filter, search, sort.spec);
-            if let Some(idx) = ui::event_row_at(frame_area, filtered.len(), state.offset(), mouse.row) {
+            if let Some(idx) = ui::events_row_at(frame_area, filtered.len(), state.offset(), mouse.row) {
                 state.select(Some(idx));
                 let entry = filtered[idx].clone();
                 let back = Box::new(Mode::Events { filter: *filter, search: search.clone(), editing: false, state: *state, sort: *sort });
