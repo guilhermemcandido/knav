@@ -192,7 +192,9 @@ pub(super) fn draw_mode(
                             let l = &extensions[i];
                             let enabled = config.extensions.enabled.iter().any(|e| e == &l.id);
                             let crd_present = l.kinds.iter().any(|k| crds.iter().any(|c| c.group == k.group && c.kind == k.kind));
-                            let present = (enabled && l.error.is_none()).then(|| crd_present || (l.id == "helm" && *helm_present));
+                            // Upbound's provider groups mean Crossplane is in use even if its core CRDs can't be listed.
+                            let upbound = l.id == "crossplane" && crds.iter().any(|c| c.group.ends_with(".upbound.io"));
+                            let present = (enabled && l.error.is_none()).then(|| crd_present || upbound || (l.id == "helm" && *helm_present));
                             ui::ExtensionRow { name: l.name.clone(), description: l.description.clone(), enabled, bundled: l.bundled, present, error: l.error.clone() }
                         })
                         .collect();
