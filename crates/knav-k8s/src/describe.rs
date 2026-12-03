@@ -108,7 +108,7 @@ impl Extras for StatefulSet {
     fn extras(&self) -> (Vec<Col>, Note) {
         let desired = i64::from(self.spec.as_ref().and_then(|s| s.replicas).unwrap_or(1));
         let ready = i64::from(self.status.as_ref().and_then(|s| s.ready_replicas).unwrap_or(0));
-        (vec![Col { header: "READY", text: format!("{ready}/{desired}"), tone: ready_tone(ready, desired), sort: Some(ready) }], ready_note(ready, desired))
+        (vec![Col { header: "READY", text: format!("{ready}/{desired}"), tone: ready_tone(ready, desired), sort: None }], ready_note(ready, desired))
     }
 }
 
@@ -155,7 +155,7 @@ impl Extras for Job {
         };
         let total = if queue { "-".to_string() } else { wanted.to_string() };
         let cols = vec![
-            Col { header: "COMPLETIONS", text: format!("{done}/{total}"), tone: Tone::Plain, sort: Some(done) },
+            Col { header: "COMPLETIONS", text: format!("{done}/{total}"), tone: Tone::Plain, sort: None },
             Col::toned("STATUS", state, tone),
         ];
         (cols, Some((tone, format!("{done}/{total} {state}"))))
