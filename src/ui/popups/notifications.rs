@@ -7,6 +7,7 @@ pub(in crate::ui) fn draw_notifications(frame: &mut Frame, view: NotificationsVi
     let NotificationsView { entries, state } = view;
     let area = centered_rect(94, 88, frame.area());
     frame.render_widget(Clear, area);
+    crate::ui::selection::screen_pane(area);
     let muted = Style::default().fg(theme().muted);
     let title = pill_title(&format!("Notifications ({})", entries.len()), false, theme_border(false));
     let block = Block::default().borders(Borders::ALL).border_set(border_set()).border_style(theme_border(false)).title(title).title_bottom(hint_strip(&[("↑↓", "move"), ("g/G", "first/last"), ("y", "copy"), ("Y", "copy all"), ("esc", "back")]).right_aligned());

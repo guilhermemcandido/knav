@@ -28,6 +28,7 @@ pub(in crate::ui) fn draw_notice_popup(frame: &mut Frame, text: &str, tone: crat
     let height = (lines + 4 /* borders, a blank line above and below */).min(full.height);
     let area = Rect { x: full.x + full.width.saturating_sub(width) / 2, y: full.y + full.height.saturating_sub(height) / 2, width, height };
     frame.render_widget(Clear, area);
+    crate::ui::selection::screen_pane(area);
     let block = Block::default()
         .borders(Borders::ALL)
         .border_set(border_set())

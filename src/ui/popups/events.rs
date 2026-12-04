@@ -7,6 +7,7 @@ pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimm
     let EventsView { events, filter, scope, search, editing, state, sort } = view;
     let full = centered_rect(94, 88, frame.area());
     frame.render_widget(Clear, full);
+    crate::ui::selection::screen_pane(full);
     let (area, strip) = events_areas(full);
 
     let filtered = crate::k8s::filter_events(events, filter, scope, search, sort.spec());
@@ -109,6 +110,7 @@ pub(in crate::ui) fn draw_problems(frame: &mut Frame, view: ProblemsView) {
     let ProblemsView { problems, total, search, editing, state } = view;
     let area = centered_rect(94, 88, frame.area());
     frame.render_widget(Clear, area);
+    crate::ui::selection::screen_pane(area);
     const HEADERS: [&str; 6] = ["", "KIND", "OBJECT", "PROBLEM", "DETAIL", "AGE"];
     let kind_of = |p: &crate::k8s::problems::Problem| p.kind.label().trim_end_matches('s').to_string();
     // DETAIL takes whatever room the other columns leave.
@@ -181,6 +183,7 @@ pub fn events_row_at(frame_area: Rect, filtered_len: usize, offset: usize, row: 
 pub(in crate::ui) fn draw_event_detail_popup(frame: &mut Frame, entry: &EventEntry) {
     let area = body_area(frame.area(), true);
     frame.render_widget(Clear, area);
+    crate::ui::selection::screen_pane(area);
 
     let color = match (entry.severity, entry.kind.as_str()) {
         (crate::k8s::EventSeverity::Warning, "Node") => theme().bad,
