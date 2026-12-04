@@ -4,12 +4,12 @@ use super::*;
 
 /// The Events browser: every event, filterable by severity.
 pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimmed: bool) {
-    let EventsView { events, filter, search, editing, state, sort } = view;
+    let EventsView { events, filter, scope, search, editing, state, sort } = view;
     let full = centered_rect(94, 88, frame.area());
     frame.render_widget(Clear, full);
     let (area, strip) = events_areas(full);
 
-    let filtered = crate::k8s::filter_events(events, filter, search, sort.spec());
+    let filtered = crate::k8s::filter_events(events, filter, scope, search, sort.spec());
     // A long object name must not squeeze MESSAGE: keep its ends and cap its width.
     let object_cap = usize::from(area.width / 4).clamp(16, 30);
     let object_text = |e: &EventEntry| middle_ellipsis(&e.object, object_cap);
@@ -52,7 +52,10 @@ pub(in crate::ui) fn draw_events_popup(frame: &mut Frame, view: EventsView, dimm
     let active = if dimmed { dim_style() } else { Style::default().fg(theme().warm).add_modifier(Modifier::BOLD) };
     let idle = if dimmed { dim_style() } else { Style::default().fg(theme().muted) };
     let key_style = |this: EventFilter| if filter == this { active } else { idle };
-    let mut title_spans = pill_title(&format!("Events ({}/{})", filtered.len(), events.len()), dimmed, theme_border(dimmed)).spans;
+    let mut title_spans = pill_title(&match scope {
+        Some(s) => format!("Events for {}/{} ({})", s.kind, s.name, filtered.len()),
+        None => format!("Events ({}/{})", filtered.len(), events.len()),
+    }, dimmed, theme_border(dimmed)).spans;
     title_spans.extend([
         Span::styled("  (a) all", key_style(EventFilter::All)),
         Span::styled("  (w) warnings", key_style(EventFilter::Warnings)),
@@ -224,7 +227,7 @@ mod tests {
         }];
         let mut state = TableState::default().with_selected(0);
         let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
-        let view = EventsView { events: &events, filter: EventFilter::All, search: "", editing: false, state: &mut state, sort: SortState::default() };
+        let view = EventsView { events: &events, filter: EventFilter::All, scope: None, search: "", editing: false, state: &mut state, sort: SortState::default() };
         terminal.draw(|frame| draw_events_popup(frame, view, false)).unwrap();
         let buffer = terminal.backend().buffer();
         let rows: Vec<String> = (0..40).map(|y| (0..120).map(|x| buffer[(x, y)].symbol().to_string()).collect()).collect();

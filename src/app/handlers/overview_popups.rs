@@ -15,38 +15,38 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                 state.select(Some(0));
             }
         }
-        (Event::Key(key), Mode::Events { filter, search, editing, state, sort }) => match key.code {
+        (Event::Key(key), Mode::Events { filter, scope, search, editing, state, sort }) => match key.code {
             KeyCode::Char('q') | KeyCode::Esc => st.mode = Mode::List,
             KeyCode::Char('/') | KeyCode::Char('f') => *editing = true,
             KeyCode::Char('a') => *filter = k8s::EventFilter::All,
             KeyCode::Char('w') => *filter = k8s::EventFilter::Warnings,
             KeyCode::Char('n') => *filter = k8s::EventFilter::Normal,
-            KeyCode::Char('j') | KeyCode::Down => select_next(state, k8s::filter_events(&overview.events, *filter, search, sort.spec).len()),
-            KeyCode::Char('k') | KeyCode::Up => select_prev(state, k8s::filter_events(&overview.events, *filter, search, sort.spec).len()),
+            KeyCode::Char('j') | KeyCode::Down => select_next(state, k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec).len()),
+            KeyCode::Char('k') | KeyCode::Up => select_prev(state, k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec).len()),
             KeyCode::Char('y' | 'c') => {
-                let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, search, sort.spec).get(i).map(|e| (*e).clone()));
+                let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec).get(i).map(|e| (*e).clone()));
                 if let Some(e) = entry {
                     super::copy_to_clipboard(&format!("{} {} {}/{}: {}", e.reason, e.age, e.kind, e.object, e.message));
                 }
             }
             KeyCode::Enter => {
-                let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, search, sort.spec).get(i).map(|e| (*e).clone()));
+                let entry = state.selected().and_then(|i| k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec).get(i).map(|e| (*e).clone()));
                 if let Some(entry) = entry {
-                    let back = Box::new(Mode::Events { filter: *filter, search: search.clone(), editing: false, state: *state, sort: *sort });
+                    let back = Box::new(Mode::Events { filter: *filter, scope: scope.clone(), search: search.clone(), editing: false, state: *state, sort: *sort });
                     st.mode = Mode::EventDetail { entry, back };
                 }
             }
             _ => {}
         },
-        (Event::Mouse(mouse), Mode::Events { filter, search, state, sort, .. }) if matches!(mouse.kind, MouseEventKind::ScrollDown | MouseEventKind::ScrollUp) => {
-            wheel_select(mouse.kind, state, k8s::filter_events(&overview.events, *filter, search, sort.spec).len());
+        (Event::Mouse(mouse), Mode::Events { filter, scope, search, state, sort, .. }) if matches!(mouse.kind, MouseEventKind::ScrollDown | MouseEventKind::ScrollUp) => {
+            wheel_select(mouse.kind, state, k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec).len());
         }
-        (Event::Mouse(mouse), Mode::Events { filter, search, state, sort, .. }) if matches!(mouse.kind, MouseEventKind::Down(_)) => {
-            let filtered = k8s::filter_events(&overview.events, *filter, search, sort.spec);
+        (Event::Mouse(mouse), Mode::Events { filter, scope, search, state, sort, .. }) if matches!(mouse.kind, MouseEventKind::Down(_)) => {
+            let filtered = k8s::filter_events(&overview.events, *filter, scope.as_ref(), search, sort.spec);
             if let Some(idx) = ui::events_row_at(frame_area, filtered.len(), state.offset(), mouse.row) {
                 state.select(Some(idx));
                 let entry = filtered[idx].clone();
-                let back = Box::new(Mode::Events { filter: *filter, search: search.clone(), editing: false, state: *state, sort: *sort });
+                let back = Box::new(Mode::Events { filter: *filter, scope: scope.clone(), search: search.clone(), editing: false, state: *state, sort: *sort });
                 st.mode = Mode::EventDetail { entry, back };
             }
         }

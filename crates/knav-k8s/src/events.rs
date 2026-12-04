@@ -29,13 +29,32 @@ impl EventFilter {
     }
 }
 
+/// The one object the browser is about (`E` on a row): its own events and its pods' and
+/// ReplicaSets', which are named after it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EventScope {
+    pub kind: String,
+    pub name: String,
+    pub namespace: String,
+}
+
+impl EventScope {
+    pub fn matches(&self, e: &EventEntry) -> bool {
+        if !self.namespace.is_empty() && e.namespace != self.namespace {
+            return false;
+        }
+        e.object == self.name || (matches!(e.kind.as_str(), "Pod" | "ReplicaSet" | "Job") && e.kind != self.kind && e.object.starts_with(&format!("{}-", self.name)))
+    }
+}
+
 /// The events the browser shows: the severity filter, then a case-insensitive
 /// substring search over reason, object, kind and message.
-pub fn filter_events<'a>(events: &'a [EventEntry], filter: EventFilter, search: &str, sort: Option<crate::sort::SortSpec>) -> Vec<&'a EventEntry> {
+pub fn filter_events<'a>(events: &'a [EventEntry], filter: EventFilter, scope: Option<&EventScope>, search: &str, sort: Option<crate::sort::SortSpec>) -> Vec<&'a EventEntry> {
     let needle = search.to_lowercase();
     let mut shown: Vec<&EventEntry> = events
         .iter()
         .filter(|e| filter.matches(e))
+        .filter(|e| scope.is_none_or(|s| s.matches(e)))
         .filter(|e| {
             needle.is_empty()
                 || [&e.reason, &e.object, &e.kind, &e.message].iter().any(|field| field.to_lowercase().contains(&needle))
@@ -124,5 +143,29 @@ pub fn event_entry(event: &Event) -> EventEntry {
         age,
         age_secs,
         severity,
+    }
+}
+
+#[cfg(test)]
+mod scope_tests {
+    use super::*;
+
+    fn entry(kind: &str, object: &str, namespace: &str) -> EventEntry {
+        EventEntry { message: String::new(), reason: "r".into(), object: object.into(), namespace: namespace.into(), kind: kind.into(), age: "1m".into(), age_secs: 60, severity: EventSeverity::Normal }
+    }
+
+    #[test]
+    fn a_scope_keeps_the_object_and_the_pods_and_replicasets_named_after_it() {
+        let scope = EventScope { kind: "Deployment".into(), name: "web".into(), namespace: "shop".into() };
+        let events = vec![
+            entry("Deployment", "web", "shop"),
+            entry("ReplicaSet", "web-7d9", "shop"),
+            entry("Pod", "web-7d9-abcde", "shop"),
+            entry("Pod", "web-7d9-abcde", "other"),
+            entry("HorizontalPodAutoscaler", "web-hpa", "shop"),
+            entry("Deployment", "web-api", "shop"),
+        ];
+        let kept: Vec<&str> = filter_events(&events, EventFilter::All, Some(&scope), "", None).iter().map(|e| e.object.as_str()).collect();
+        assert_eq!(kept, ["web", "web-7d9", "web-7d9-abcde"]);
     }
 }

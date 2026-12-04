@@ -346,11 +346,12 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                     st.mode = Mode::Details { manifest, sections, scroll: 0, hscroll: 0, back: Box::new(back) };
                 }
             }
-            // The Events browser, narrowed to the selected object (its name also catches its pods' events).
+            // The Events browser, narrowed to the selected object and the pods and ReplicaSets named after it.
             KeyCode::Char('E') => {
                 if let Some(target) = selected_manifest(st, cx.d, catalog, client).as_ref().and_then(Target::from_manifest) {
                     let filter = k8s::EventFilter::All;
-                    st.mode = Mode::Events { filter, search: target.name, editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
+                    let scope = Some(k8s::EventScope { kind: target.kind.clone(), name: target.name.clone(), namespace: target.namespace.clone().unwrap_or_default() });
+                    st.mode = Mode::Events { filter, scope, search: String::new(), editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
                 } else {
                     ui::refuse("Nothing selected");
                 }

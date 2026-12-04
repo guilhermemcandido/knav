@@ -306,7 +306,7 @@ mod events_popup_tests {
         crash.object = "web-1".into();
         let ok = entry(crate::k8s::EventSeverity::Normal);
         let events = vec![crash, ok];
-        let found = |filter, search: &str| crate::k8s::filter_events(&events, filter, search, None).len();
+        let found = |filter, search: &str| crate::k8s::filter_events(&events, filter, None, search, None).len();
         assert_eq!(found(EventFilter::All, ""), 2);
         assert_eq!(found(EventFilter::All, "backoff"), 1); // reason
         assert_eq!(found(EventFilter::All, "WEB-1"), 1); // object

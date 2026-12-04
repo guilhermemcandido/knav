@@ -88,7 +88,7 @@ pub(super) fn handle(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option
                         super::problems::open(st);
                     }
                     Some(Cmd::Events) => {
-                        st.mode = Mode::Events { filter: k8s::EventFilter::All, search: String::new(), editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
+                        st.mode = Mode::Events { filter: k8s::EventFilter::All, scope: None, search: String::new(), editing: false, state: TableState::default().with_selected(0), sort: ListSort::default() };
                     }
                     Some(Cmd::Context) => {
                         let mut opened = std::mem::replace(&mut **back, Mode::List);

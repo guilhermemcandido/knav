@@ -253,6 +253,7 @@ pub struct ContextView<'a> {
 pub struct EventsView<'a> {
     pub events: &'a [EventEntry],
     pub filter: EventFilter,
+    pub scope: Option<&'a crate::k8s::EventScope>,
     pub search: &'a str,
     pub editing: bool,
     pub state: &'a mut TableState,

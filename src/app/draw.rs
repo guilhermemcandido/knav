@@ -419,10 +419,10 @@ pub(super) fn draw_mode(
                     paint(frame, hovered, None, Some(overlay), false);
                 })?;
             }
-            Mode::Events { filter, search: event_search, editing, state, sort: popup_sort } => {
+            Mode::Events { filter, scope, search: event_search, editing, state, sort: popup_sort } => {
                 terminal.draw(|frame| {
                     frame_area = frame.area();
-                    let overlay = ui::Overlay::Events(ui::EventsView { events: &overview.events, filter: *filter, search: event_search, editing: *editing, state, sort: popup_sort.view() });
+                    let overlay = ui::Overlay::Events(ui::EventsView { events: &overview.events, filter: *filter, scope: scope.as_ref(), search: event_search, editing: *editing, state, sort: popup_sort.view() });
                     paint(frame, None, None, Some(overlay), false);
                 })?;
             }
@@ -430,8 +430,8 @@ pub(super) fn draw_mode(
                 terminal.draw(|frame| {
                     frame_area = frame.area();
                     let background = match &mut **back {
-                        Mode::Events { filter, search, editing, state, sort: popup_sort } => {
-                            Some(ui::Overlay::Events(ui::EventsView { events: &overview.events, filter: *filter, search, editing: *editing, state, sort: popup_sort.view() }))
+                        Mode::Events { filter, scope, search, editing, state, sort: popup_sort } => {
+                            Some(ui::Overlay::Events(ui::EventsView { events: &overview.events, filter: *filter, scope: scope.as_ref(), search, editing: *editing, state, sort: popup_sort.view() }))
                         }
                         _ => None,
                     };

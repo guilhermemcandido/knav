@@ -117,7 +117,7 @@ pub(crate) enum Mode {
         back: Box<Mode>,
     },
     /// The Events browser: every event, filterable by severity.
-    Events { filter: k8s::EventFilter, search: String, editing: bool, state: TableState, sort: ListSort },
+    Events { filter: k8s::EventFilter, scope: Option<k8s::EventScope>, search: String, editing: bool, state: TableState, sort: ListSort },
     /// One event in full. `back` restores the browser exactly.
     EventDetail { entry: k8s::EventEntry, back: Box<Mode> },
     /// The Overview's Resources panel opened up.

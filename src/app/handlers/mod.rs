@@ -448,8 +448,8 @@ fn route(event: Event, st: &mut State, cx: &mut Cx) -> Result<Option<SessionEnd>
 fn focused_table<'a>(st: &'a mut State, cx: &Cx) -> Option<(&'a mut TableState, usize)> {
     match &mut st.mode {
         Mode::List if st.current_kind != ResourceKind::Overview => Some((&mut st.table_state, cx.row_count)),
-        Mode::Events { filter, search, state, sort, .. } => {
-            let len = k8s::filter_events(&cx.d.overview.events, *filter, search, sort.spec).len();
+        Mode::Events { filter, scope, search, state, sort, .. } => {
+            let len = k8s::filter_events(&cx.d.overview.events, *filter, scope.as_ref(), search, sort.spec).len();
             Some((state, len))
         }
         Mode::NamespacePick { names, filter, state, sort, .. } => {

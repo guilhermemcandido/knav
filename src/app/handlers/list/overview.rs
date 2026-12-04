@@ -120,6 +120,7 @@ pub(super) fn keys(key: crossterm::event::KeyEvent, st: &mut State, cx: &mut Cx)
                 ui::OverviewSelection::Events(_) => {
                     st.mode = Mode::Events {
                         filter: k8s::EventFilter::default(),
+                        scope: None,
                         search: String::new(),
                         editing: false,
                         sort: ListSort::default(),
