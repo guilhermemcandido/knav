@@ -54,6 +54,21 @@ fn clean(error: &watcher::Error) -> String {
     api.map_or_else(|| error.to_string(), |r| format!("{} ({})", r.message, r.code))
 }
 
+static DENIED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn mark_denied(kind: &str) {
+    if let Ok(mut denied) = DENIED.lock()
+        && !denied.iter().any(|k| k == kind)
+    {
+        denied.push(kind.to_string());
+    }
+}
+
+/// Whether the watch of `kind` gave up because the server refused it.
+pub fn is_denied(kind: &str) -> bool {
+    DENIED.lock().is_ok_and(|denied| denied.iter().any(|k| k == kind))
+}
+
 /// A permission error does not fix itself, so the watch gives up instead of retrying for ever.
 fn denied(error: &watcher::Error) -> bool {
     use watcher::Error as E;
@@ -169,6 +184,7 @@ pub fn watch_store_after(client: Client, after: impl std::future::Future<Output 
                 Err(e) => {
                     note_watch_error("events", &clean(&e));
                     if denied(&e) {
+                        mark_denied("Event");
                         break;
                     }
                 }
@@ -197,6 +213,7 @@ where
                 Err(e) => {
                     note_watch_error(&K::kind(&()), &clean(&e));
                     if denied(&e) {
+                        mark_denied(&K::kind(&()));
                         break;
                     }
                 }
@@ -245,6 +262,7 @@ where
                 Err(e) => {
                     note_watch_error(&K::kind(&()), &clean(&e));
                     if denied(&e) {
+                        mark_denied(&K::kind(&()));
                         break;
                     }
                 }

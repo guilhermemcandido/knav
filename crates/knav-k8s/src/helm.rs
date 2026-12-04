@@ -80,6 +80,21 @@ fn release_row(secret: &Secret) -> GenericRow {
     GenericRow { namespace, name, age, age_secs, extras: cols, status: Some((tone, status)), uid, owners: Vec::new(), labels: label_text(secret.metadata.labels.as_ref()) }
 }
 
+fn no_access_row() -> GenericRow {
+    let blank = |header| Col { header, text: String::new(), tone: Tone::Plain, sort: None };
+    GenericRow {
+        namespace: "-".into(),
+        name: "⚠ no access to Helm release Secrets".into(),
+        age: "-".into(),
+        age_secs: 0,
+        extras: vec![blank("STATUS"), blank("CHART"), blank("APP VERSION"), blank("REVISION")],
+        status: Some((Tone::Bad, "no access".into())),
+        uid: String::new(),
+        owners: Vec::new(),
+        labels: String::new(),
+    }
+}
+
 /// One Secret per release: the highest revision, like `helm list`.
 /// Sorted so `rows()` and `spec_at()` agree between calls.
 fn current_revisions(secrets: &[Arc<Secret>]) -> Vec<Arc<Secret>> {
@@ -119,6 +134,11 @@ impl HelmStore {
         HelmStore { store, handle }
     }
 
+    /// Helm keeps its releases in Secrets; without the right to watch them there is nothing to list.
+    fn denied(&self) -> bool {
+        self.store.state().is_empty() && crate::watch::is_denied("Secret")
+    }
+
     fn releases(&self) -> Vec<Arc<Secret>> {
         current_revisions(&self.store.state())
     }
@@ -127,7 +147,7 @@ impl HelmStore {
 impl CatalogKind for HelmStore {
     fn loaded(&self) -> bool {
         use futures::FutureExt;
-        self.store.wait_until_ready().now_or_never().is_some()
+        self.store.wait_until_ready().now_or_never().is_some() || self.denied()
     }
 
     fn count(&self) -> usize {
@@ -135,6 +155,9 @@ impl CatalogKind for HelmStore {
     }
 
     fn rows(&self) -> Vec<Arc<GenericRow>> {
+        if self.denied() {
+            return vec![Arc::new(no_access_row())];
+        }
         self.releases().iter().map(|s| Arc::new(release_row(s))).collect()
     }
 
@@ -186,5 +209,12 @@ mod tests {
         assert_eq!(release_tone("failed"), Tone::Bad);
         assert_eq!(release_tone("superseded"), Tone::Muted);
         assert_eq!(release_tone("pending-upgrade"), Tone::Warn);
+    }
+
+    #[test]
+    fn the_no_access_row_has_a_cell_for_every_header() {
+        let row = no_access_row();
+        assert_eq!(row.extras.len(), 4);
+        assert!(row.name.contains("no access") && matches!(row.status, Some((Tone::Bad, _))));
     }
 }
